@@ -22,8 +22,8 @@ Captures all system audio directly (Windows WASAPI loopback). Just press play in
 Requirements: [Node.js](https://nodejs.org) 18+ on Windows.
 
 ```bash
-git clone https://github.com/afgonczol/far-out-visualizer.git
-cd far-out-visualizer
+git clone https://github.com/XXXXKLAUSXXX/far-out-visualizer-embersMod.git
+cd far-out-visualizer-embersMod
 npm install
 npm start
 ```
