@@ -49,6 +49,35 @@
   #btnClose { position: absolute; top: 14px; right: 14px; padding: 4px 10px; }
   body.nohud #btnClose { display: none; }
 
+  /* ---------- Ember overlay ---------- */
+  #overlayEmber { position: fixed; inset: 0; display: grid; place-items: center; padding: 20px;
+    background: radial-gradient(ellipse at center, rgba(0,0,0,.25), rgba(0,0,0,.72)); transition: opacity .5s, visibility .5s; }
+  #overlayEmber.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+  .card { width: min(560px, 100%); padding: 28px 28px 22px; border-radius: 22px; background: var(--glass);
+    border: 1px solid var(--line); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4);
+    box-shadow: 0 20px 80px rgba(0,0,0,.6), 0 0 80px rgba(160, 80, 255, .18); }
+  h1 { margin: 0 0 2px; font-size: clamp(40px, 8vw, 62px); letter-spacing: .02em; line-height: 1;
+    background: linear-gradient(90deg, #ff4fd8, #ffd84f, #4fffa8, #4fc3ff, #b04fff, #ff4fd8); background-size: 300% 100%;
+    -webkit-background-clip: text; background-clip: text; color: transparent; animation: slide 6s linear infinite; }
+  @keyframes slide { to { background-position: 300% 0; } }
+  .sub { color: var(--dim); margin: 0 0 18px; }
+  button { font: inherit; color: var(--fg); cursor: pointer; border-radius: 12px; border: 1px solid var(--line);
+    background: rgba(255,255,255,.07); padding: 10px 14px; transition: background .15s, transform .1s, border-color .15s; }
+  button:hover { background: rgba(255,255,255,.15); border-color: rgba(255,255,255,.35); }
+  button:active { transform: scale(.98); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button.primary { width: 100%; padding: 15px 16px; font-size: 17px; font-weight: 650; border: 0; color: #12031f;
+    background: linear-gradient(90deg, #ff6ad5, #ffd86a, #6affc0, #6ac9ff); background-size: 200% 100%; animation: slide 5s linear infinite; }
+  button.primary:hover { filter: brightness(1.1); }
+  .help { color: var(--dim); font-size: 13px; margin: 8px 2px 14px; }
+  .help b, .help kbd { color: var(--fg); }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  #overlayEmberMsg { margin: 0 0 14px; padding: 10px 12px; border-radius: 10px; background: rgba(255, 90, 120, .16); border: 1px solid rgba(255, 90, 120, .45); font-size: 14px; }
+  #btnCloseEmber { position: absolute; top: 14px; right: 14px; padding: 4px 10px; }
+  button { padding: 7px 11px; font-size: 13.5px; }
+  button.on { background: rgba(255,255,255,.22); border-color: rgba(255,255,255,.5); }
+  
+
   /* ---------- HUD ---------- */
   #hud { position: fixed; left: 50%; bottom: 18px; transform: translate(-50%, 20px); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center;
     padding: 8px 10px; border-radius: 16px; background: var(--glass); border: 1px solid var(--line); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
@@ -85,6 +114,7 @@
   <button id="btnAuto" title="Auto-journey (A)">Auto</button>
   <label title="Flash / motion intensity. Turn down for a chill vibe ([ and ])">Intensity <input id="intensity" type="range" min="0" max="1.5" step="0.05" value="1"></label>
   <button id="btnSource" title="Change audio source (C)">Audio source</button>
+  <button id="btnEmber" title="Open Ember's mod settings">Ember's mod</button>
   <button id="btnFull" title="Fullscreen (F)">Fullscreen</button>
 </div>
 
@@ -110,6 +140,26 @@
     <div class="keys"><kbd>Space</kbd> next scene &nbsp; <kbd>1</kbd>-<kbd>9</kbd> pick &nbsp; <kbd>A</kbd> auto &nbsp; <kbd>F</kbd> fullscreen &nbsp; <kbd>H</kbd> hide UI &nbsp; <kbd>[</kbd><kbd>]</kbd> intensity &nbsp; <kbd>Q</kbd> quality &nbsp; <kbd>C</kbd> audio source &nbsp; click + drag to paint</div>
     <div class="warn">&#9888; Contains flashing lights and fast motion that may affect people with photosensitive epilepsy. Lower <b>Intensity</b> (or press <kbd>[</kbd>) for a calmer trip.</div>
   </div>
+</div>
+
+<div id="overlayEmber">
+  <div class="card" style="position:relative">
+    <button id="btnCloseEmber" title="Close (Esc)">&times;</button>
+    <h1>Ember's mod &#9763;</h1>
+    <p></p>
+
+    <div class="row2">
+      <button id="btnLID">Light is dark</button>
+      <label title="Lo pass">Lo pass <input id="LIDLo" type="range" min="0" max="1" step="0.005" value="1"></label>
+    </div>
+
+    <div class="row2">
+      
+      <label title="0:off. 1: Bass&Beat. 2: Beat. 3: High. 4: Custom.">Hue override<input id="sldHO" type="range" min="0" max="4" step="1" value="1"></label>
+      <label title="Custom hue">Custom hue <input id="hue" type="range" min="0" max="360" step="0.01" value="0"><input id="numH" type="number" min="0" max="360" step="0.01" value="0"></label>
+  </div>
+  
+ </div>
 </div>
 
 <script>

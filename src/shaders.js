@@ -206,9 +206,71 @@ void main(){
 uniform sampler2D uTex;
 uniform vec2  uRes;
 uniform float uTime, uBeat, uBass, uEnergy, uAberr, uBloom, uWobble;
+uniform float hOver;
+uniform bool doLID;
+uniform float LIDLo;
+uniform bool doHO;
 out vec4 outColor;
 
 float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+
+// Source - https://stackoverflow.com/a/17897228
+// Posted by sam hocevar, modified by community. See post 'Timeline' for change history
+// Retrieved 2026-12-02, License - CC BY-SA 4.0
+
+// All components are in the range [0…1], including hue.
+vec3 rgb2hsv(vec3 c)
+{
+    vec4 K = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);
+    vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g));
+    vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r));
+
+    float d = q.x - min(q.w, q.y);
+    float e = 1.0e-10;
+    return vec3(abs(q.z + (q.w - q.y) / (6.0 * d + e)), d / (q.x + e), q.x);
+}
+
+// Source - https://stackoverflow.com/a/17897228
+// Posted by sam hocevar, modified by community. See post 'Timeline' for change history
+// Retrieved 2026-12-02, License - CC BY-SA 4.0
+
+// All components are in the range [0…1], including hue.
+vec3 hsv2rgb(vec3 c)
+{
+    vec4 K = vec4(1.0, 2.0 / 3.0, 1.0 / 3.0, 3.0);
+    vec3 p = abs(fract(c.xxx + K.xyz) * 6.0 - K.www);
+    return c.z * mix(K.xxx, clamp(p - K.xxx, 0.0, 1.0), c.y);
+}
+
+vec3 hueOverride(vec3 col, float hue)
+{
+  // Hue control
+  
+  vec3 hsv = rgb2hsv(col);
+  hsv.x = hue;
+  col = hsv2rgb(hsv);
+
+  return col;
+}
+
+vec3 lightIsDark(vec3 col, float loSat, float hiSat)
+{
+  vec3 hsv = rgb2hsv(col);
+
+  hsv.z *= hsv.y;
+  hsv.y = mix(loSat, hiSat, hsv.y);
+
+  col = hsv2rgb(hsv);
+
+  return col;
+}
+
+vec3 lightIsDark(vec3 col)
+{
+  col = lightIsDark(col, 1.0, 1.0);
+
+  return col;
+}
 
 void main(){
   vec2 uv = gl_FragCoord.xy / uRes;
@@ -226,7 +288,7 @@ void main(){
   col.r = textureLod(uTex, uv + off, 0.0).r;
   col.g = textureLod(uTex, uv,       0.0).g;
   col.b = textureLod(uTex, uv - off, 0.0).b;
-
+  
   // bloom from the mip chain, bright-pass only so blacks stay black
   vec3 b = textureLod(uTex, uv, 2.0).rgb * 0.45
          + textureLod(uTex, uv, 4.0).rgb * 0.55
@@ -240,6 +302,18 @@ void main(){
   col = pow(col, vec3(1.08));                  // a little more contrast
   col *= smoothstep(1.05, 0.25, r);            // vignette
   col += (hash(gl_FragCoord.xy + uTime) - 0.5) / 160.0;   // dither (kills banding)
+  
+  if ( doHO )
+  {
+    col = hueOverride(col,hOver);
+  }
+  
+  if ( doLID )
+  {
+    col = lightIsDark(col, LIDLo ,1.0);
+  }
+  
+  // Exit
   outColor = vec4(col, 1.0);
 }`;
 

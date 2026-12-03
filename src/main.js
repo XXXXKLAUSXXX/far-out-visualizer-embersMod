@@ -32,6 +32,10 @@
     auto: true, sinceChange: 0, nextIn: 24,
     phase: 0, flow: 0, hueBase: Math.random(), dir: 1, dirTarget: 1, time: 0,
     intensity: 1,
+    HO: 0.0,
+    LIDLo: 1.0,
+    doLID: true,
+    doHO: true,
   };
 
   function goScene(i, quick) {
@@ -160,6 +164,27 @@
 
   function setU1(u, name, v) { gl.uniform1f(u[name], v); }
 
+  let HOmode = 1;
+  let prevTime = S.time;
+  function updateHO(a){
+    let dt = S.time - prevTime;
+
+    switch (HOmode) {
+      case 1:
+        S.HO += a.bass * dt * (1 / 60) * (1/256) + (a.beat) * dt * (1/60) * (1/76);
+        break;
+      case 2:
+        S.HO += (a.beat) * dt * (1/60) * (1/44);
+        break;
+      case 3:
+        S.HO += a.high * dt * (1 / 32000);
+        break;
+      default:
+        break;
+    }
+    
+  }
+
   function draw(dt, a) {
     const k = Math.min(dt * 60, 3), I = S.intensity;
     const sc = S.cur, dz = sc.zoom - 1;
@@ -205,6 +230,7 @@
     if (pendingOld) { freeTarget(pendingOld); pendingOld = null; }
 
     // ---- post pass to screen
+    updateHO(a);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, W, H);
     gl.useProgram(progPost.p);
@@ -216,6 +242,10 @@
     setU1(uPost, 'uAberr', sc.aberr * I);
     setU1(uPost, 'uBloom', sc.bloom);
     setU1(uPost, 'uWobble', I);
+    setU1(uPost, 'hOver', S.HO);
+    setU1(uPost, 'doLID', S.doLID);
+    setU1(uPost, 'LIDLo', S.LIDLo);
+    setU1(uPost, 'doHO', S.doHO);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
@@ -249,10 +279,20 @@
   }
   function hideOverlay() { $('#overlay').classList.add('hidden'); pokeHud(); }
 
+  function showOverlayEmber(msg) {
+    $('#overlayEmber').classList.remove('hidden');
+    $('#overlayEmberMsg').textContent = msg || '';
+    $('#overlayEmberMsg').hidden = !msg;
+  }
+  function hideOverlayEmber() { $('#overlayEmber').classList.add('hidden'); pokeHud(); }
+
+
+
   async function startCapture() {
     try {
       await audio.useCapture();
       hideOverlay();
+      hideOverlayEmber();
       toast('Listening: ' + audio.label, 'info');
       afterSource();
     } catch (e) {
@@ -308,10 +348,23 @@
     S.auto = !S.auto; $('#btnAuto').classList.toggle('on', S.auto);
     toast(S.auto ? 'Auto-journey ON' : 'Auto-journey OFF (scene locked)', 'info');
   }
+  function toggleLID(){
+    S.doLID = !S.doLID; $('#btnLID').classList.toggle('on', S.doLID);
+  }
   function cycleQuality() {
     const i = (QUALITY.indexOf(renderScale) + 1) % QUALITY.length;
     renderScale = QUALITY[i]; needsResize = true; resizeAt = 0;
     toast('Render quality: ' + ['low', 'medium', 'high'][i], 'info');
+  }
+  function changeHue(e){
+    S.HO = +e.target.value * (1/360);
+
+    document.getElementById('hue').value = +e.target.value;
+    document.getElementById('numH').value = +e.target.value;
+  }
+  function jumpToH()
+  {
+    S.HO = document.getElementById('hue').value * (1/360);
   }
 
   window.addEventListener('resize', () => { needsResize = true; resizeAt = performance.now(); });
@@ -338,7 +391,8 @@
     else if (k === 'q') cycleQuality();
     else if (k === '[') setIntensity(S.intensity - 0.15);
     else if (k === ']') setIntensity(S.intensity + 0.15);
-    else if (k === 'escape') { if (!$('#overlay').classList.contains('hidden') && audio.mode !== 'idle') hideOverlay(); }
+    else if (k === 'e') showOverlayEmber('');
+    else if (k === 'escape') { if (!$('#overlay').classList.contains('hidden') && audio.mode !== 'idle') hideOverlay(); hideOverlayEmber(''); }
     pokeHud();
   });
 
@@ -348,10 +402,18 @@
   $('#btnNext').onclick = randomScene;
   $('#btnAuto').onclick = toggleAuto;
   $('#btnFull').onclick = toggleFullscreen;
-  $('#btnSource').onclick = () => showOverlay('');
-  $('#btnClose').onclick = () => { if (audio.mode !== 'idle') hideOverlay(); };
+  $('#btnSource').onclick = () => showOverlay(''); 
+  $('#btnEmber').onclick = () => showOverlayEmber(''); 
+  $('#btnClose').onclick = () => { hideOverlay(); };
+  $('#btnCloseEmber').onclick = () => { hideOverlayEmber(); };
   $('#intensity').oninput = (e) => { S.intensity = +e.target.value; };
-  $('#overlay').addEventListener('pointermove', pokeHud);
+  $('#hue').oninput = (e) => { changeHue(e) };
+  $('#numH').oninput = (e) => { changeHue(e) };
+  $('#btnLID').onclick = toggleLID;
+  $('#LIDLo').oninput = (e) => { S.LIDLo = +e.target.value; };
+  $('#sldHO').oninput = (e) => { S.doHO = (+e.target.value > 0); HOmode = +e.target.value; jumpToH();}
+    $('#overlay').addEventListener('pointermove', pokeHud);
+  $('#overlayEmber').addEventListener('pointermove', pokeHud);
   audio.onEnded = () => showOverlay('Audio sharing stopped. Pick a source to keep the trip going.');
 
   if (IS_ELECTRON) {
@@ -416,5 +478,7 @@
 
   if (initGL()) { goScene(0, true); S.t = 1; S.cur = Object.assign({}, SCENES[0]); requestAnimationFrame(frame); }
   $('#btnAuto').classList.add('on');
+  $('#btnLID').classList.add('on');
+
   pokeHud();
 })();
