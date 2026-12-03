@@ -166,22 +166,23 @@
 
   let HOmode = 1;
   let prevTime = S.time;
-  function updateHO(a){
+  function updateHO(a, flux){
     let dt = S.time - prevTime;
 
     switch (HOmode) {
       case 1:
-        S.HO += a.bass * dt * (1 / 60) * (1/256) + (a.beat) * dt * (1/60) * (1/76);
+        S.HO += a.bass * dt * (1 / 60) * (1/512) + (flux) * dt * (1/60) * (1/128);
         break;
       case 2:
-        S.HO += (a.beat) * dt * (1/60) * (1/44);
+        S.HO += (flux) * dt * (1/60) * (1/88);
         break;
       case 3:
-        S.HO += a.high * dt * (1 / 32000);
+        S.HO += a.high * dt * (1 / 60) * (1/512);
         break;
       default:
         break;
     }
+    S.HO = S.HO % 1;
     
   }
 
@@ -230,7 +231,7 @@
     if (pendingOld) { freeTarget(pendingOld); pendingOld = null; }
 
     // ---- post pass to screen
-    updateHO(a);
+    updateHO(a, flux);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, W, H);
     gl.useProgram(progPost.p);
