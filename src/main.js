@@ -168,16 +168,17 @@
   let prevTime = S.time;
   function updateHO(a, flux){
     let dt = S.time - prevTime;
+    const I =  S.intensity;
 
     switch (HOmode) {
       case 1:
-        S.HO += a.bass * dt * (1 / 60) * (1/512) + (flux) * dt * (1/60) * (1/128);
+        S.HO += a.bass * dt * (1 / 60) * (1/4096) * I + (flux) * dt * (1/60) * (1/512);
         break;
       case 2:
-        S.HO += (flux) * dt * (1/60) * (1/88);
+        S.HO += (flux) * dt * (1/60) * (1/128) * I;
         break;
       case 3:
-        S.HO += a.high * dt * (1 / 60) * (1/512);
+        S.HO += a.high * dt * (1 / 60) * (1/1024) * I;
         break;
       default:
         break;
